@@ -93,6 +93,7 @@ async def test_fallback_setting_routes_selected_script(script, existing_payload)
                      return_value={'message': 'Ответ скрипта'}) as request,
     ):
         await dialog_service._build_default_main_response(object(), 'неизвестная фраза', 'client', 'device', [], existing_payload)
+    assert request.await_args.kwargs['timeout'] == (120 if script else 8)
     payload = request.await_args.args[2][0]
     if script:
         assert payload['command_script'] == {'entity_id': script, 'run': True}

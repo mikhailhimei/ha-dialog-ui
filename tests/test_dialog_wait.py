@@ -82,7 +82,8 @@ async def test_wrong_client_or_device_does_not_complete_wait(runtime_bus):
         await asyncio.gather(task, return_exceptions=True)
 
 
-async def test_timeout_renews_and_removes_all_eight_subscriptions(runtime_bus):
+@pytest.mark.parametrize(('options', 'expected_seconds'), [({}, 8), ({'timeout': 120}, 120)])
+async def test_request_timeout_renews_and_removes_subscriptions(runtime_bus, options, expected_seconds):
     hass, subscriptions = runtime_bus
     real_wait_for = asyncio.wait_for
     intervals = []
@@ -92,9 +93,11 @@ async def test_timeout_renews_and_removes_all_eight_subscriptions(runtime_bus):
         return await real_wait_for(future, 0)
 
     with patch.object(runtime.asyncio, 'wait_for', side_effect=expire):
-        assert await runtime.wait_for_script_response(hass, 'client', 'device') is None
-    assert intervals == [1] * 8
-    assert_unsubscribed(subscriptions, 8)
+        assert await runtime.request_script_response(
+            hass, 'script_response', [], 'client', 'device', **options
+        ) is None
+    assert intervals == [1] * expected_seconds
+    assert_unsubscribed(subscriptions, expected_seconds)
 
 
 async def test_reply_after_subscription_renewal(runtime_bus):

@@ -16,6 +16,7 @@ from ..service.dialog_responses import (
     has_next_action_branch,
 )
 from ..service.dialog_events import (
+    SCRIPT_RESPONSE_TIMEOUT,
     build_command_data,
     publish_command_event,
     request_script_response,
@@ -27,6 +28,9 @@ from ..service.dialog_state import (
 )
 from ..utils.dialog_response import build_dialog_response
 from ..utils.text_normalization import normalize_numbers
+
+
+DEFAULT_MAIN_SCRIPT_RESPONSE_TIMEOUT = 120
 
 
 def _is_forward_command_to_server_enabled(setting):
@@ -74,7 +78,14 @@ async def _build_default_main_response(hass, client_text, client_id, device_id, 
                 command_id=dialog_response.get("uuid"),
             )
         ]
-        script_response = await request_script_response(hass, "script_response", forward_command_data, client_id, device_id)
+        script_response = await request_script_response(
+            hass,
+            "script_response",
+            forward_command_data,
+            client_id,
+            device_id,
+            timeout=DEFAULT_MAIN_SCRIPT_RESPONSE_TIMEOUT if script_entity_id else SCRIPT_RESPONSE_TIMEOUT,
+        )
         if script_response is not None:
             response_text, _end_status, _response_type, use_declension = apply_service_payload(
                 script_response,

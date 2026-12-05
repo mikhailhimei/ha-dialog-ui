@@ -13,6 +13,7 @@ logger = logging.getLogger(__name__)
 
 
 EXTERNAL_SERVICE_ANSWER_TYPES = {"script_response", "ha_storage", "ha", "external"}
+SCRIPT_RESPONSE_TIMEOUT = 8
 
 
 def is_external_service_answer(answer_type):
@@ -83,7 +84,7 @@ def publish_command_event(hass, client_id, command_data):
     )
 
 
-async def wait_for_script_response(hass, client_id, device_id, timeout=8):
+async def wait_for_script_response(hass, client_id, device_id, timeout=SCRIPT_RESPONSE_TIMEOUT):
     poll_interval = 1
 
     for _ in range(timeout):
@@ -127,14 +128,18 @@ async def wait_for_script_response(hass, client_id, device_id, timeout=8):
     return None
 
 
-async def request_script_response(hass, answer_type, command_data, client_id, device_id):
+async def request_script_response(
+    hass, answer_type, command_data, client_id, device_id, *, timeout=SCRIPT_RESPONSE_TIMEOUT
+):
     if is_external_service_answer(answer_type):
         # update module-level hass and start waiting before emitting
         hass = get_current_hass(hass)
         if hass is None:
             return None
 
-        response_task = asyncio.create_task(wait_for_script_response(hass, client_id, device_id))
+        response_task = asyncio.create_task(
+            wait_for_script_response(hass, client_id, device_id, timeout=timeout)
+        )
         try:
             await asyncio.sleep(0)
             publish_command_event(hass, client_id, command_data)
